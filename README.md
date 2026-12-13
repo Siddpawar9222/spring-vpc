@@ -1,4 +1,4 @@
-# Production VPC — Phase 1
+# Production VPC â€” Phase 1
 
 This Terraform project creates the initial VPC network foundation in AWS Mumbai (`ap-south-1`) using the community `terraform-aws-modules/vpc/aws` module.
 
@@ -72,13 +72,13 @@ Terraform will show the proposed actions and ask for confirmation. Outputs are p
 ## Verify in AWS Console
 
 1. Open the AWS Console and set the region selector to **Asia Pacific (Mumbai) ap-south-1**.
-2. Go to **VPC ? Your VPCs** and find `production-vpc`; confirm CIDR `10.0.0.0/16` and DNS resolution/DNS hostnames are enabled.
-3. Go to **VPC ? Subnets**, filter by the VPC ID, and confirm the four names, CIDRs, and Availability Zones:
-   - `public-subnet-1` — `10.0.1.0/24` — `ap-south-1a`
-   - `public-subnet-2` — `10.0.2.0/24` — `ap-south-1b`
-   - `private-subnet-1` — `10.0.11.0/24` — `ap-south-1a`
-   - `private-subnet-2` — `10.0.12.0/24` — `ap-south-1b`
-4. Review **VPC ? Route tables**: the subnets have local-only routing and there should be no Internet Gateway or NAT Gateway attached in this phase.
+2. Go to **VPC â†’ Your VPCs** and find `production-vpc`; confirm CIDR `10.0.0.0/16` and DNS resolution/DNS hostnames are enabled.
+3. Go to **VPC â†’ Subnets**, filter by the VPC ID, and confirm the four names, CIDRs, and Availability Zones:
+   - `public-subnet-1` â€” `10.0.1.0/24` â€” `ap-south-1a`
+   - `public-subnet-2` â€” `10.0.2.0/24` â€” `ap-south-1b`
+   - `private-subnet-1` â€” `10.0.11.0/24` â€” `ap-south-1a`
+   - `private-subnet-2` â€” `10.0.12.0/24` â€” `ap-south-1b`
+4. Review **VPC â†’ Route tables**: the subnets have local-only routing and there should be no Internet Gateway or NAT Gateway attached in this phase.
 
 ## Destroy Phase 1 safely
 
