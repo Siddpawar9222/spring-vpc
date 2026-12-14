@@ -14,9 +14,35 @@ module "vpc" {
   enable_dns_support   = var.enable_dns_support
   enable_dns_hostnames = var.enable_dns_hostnames
 
-  # Gateways are intentionally excluded in Phase 1.
-  create_igw          = false
-  enable_nat_gateway  = false
+  # Phase 2: Enable Internet Gateway and public default route; keep auto-assign public IP disabled.
+  create_igw                           = true
+  create_public_internet_gateway_route = true
+  map_public_ip_on_launch              = false
+
+  igw_tags = {
+    Name = "${var.vpc_name}-igw"
+  }
+
+  # Phase 3: Enable a single shared NAT Gateway (with 1 EIP) in the first public subnet for private outbound traffic.
+  enable_nat_gateway     = true
+  single_nat_gateway     = true
+  one_nat_gateway_per_az = false
+
+  nat_eip_names     = ["${var.vpc_name}-nat-eip"]
+  nat_gateway_names = ["${var.vpc_name}-nat-gw"]
+
+  # Use a single shared route table for public subnets and a single shared route table for private subnets.
+  create_multiple_public_route_tables = false
+
+  public_route_table_tags = {
+    Name = "${var.vpc_name}-public-rt"
+  }
+
+  private_route_table_tags = {
+    Name = "${var.vpc_name}-private-rt"
+  }
+
+  # VPN Gateway and custom DHCP options remain excluded in Phase 3.
   enable_vpn_gateway  = false
   enable_dhcp_options = false
 
