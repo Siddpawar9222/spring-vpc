@@ -20,3 +20,21 @@ tags = {
   ManagedBy   = "Terraform"
   Phase       = "1"
 }
+
+# Phase 4: Security Groups & IAM
+alb_sg_name                = "production-alb-sg"
+ec2_sg_name                = "production-ec2-sg"
+rds_sg_name                = "production-rds-sg"
+allow_alb_http             = true
+app_port                   = 80
+db_port                    = 5432
+ec2_iam_role_name          = "production-ec2-role"
+ec2_instance_profile_name  = "production-ec2-instance-profile"
+deployment_bucket_name     = "production-springboot-deployments"
+deployment_artifact_prefix = "*"
+
+# Phase 5: Private EC2 Instance
+ec2_instance_name    = "production-app-server-1"
+ec2_instance_type    = "t3.micro"
+ec2_root_volume_type = "gp3"
+ec2_root_volume_size = 20

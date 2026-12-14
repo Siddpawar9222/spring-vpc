@@ -97,3 +97,113 @@ variable "tags" {
     Phase       = "1"
   }
 }
+
+# -----------------------------------------------------------------------------
+# Phase 4: Security Groups & IAM Variables
+# -----------------------------------------------------------------------------
+variable "alb_sg_name" {
+  description = "Name for the Application Load Balancer security group."
+  type        = string
+  default     = "production-alb-sg"
+}
+
+variable "ec2_sg_name" {
+  description = "Name for the private EC2 application security group."
+  type        = string
+  default     = "production-ec2-sg"
+}
+
+variable "rds_sg_name" {
+  description = "Name for the PostgreSQL RDS security group."
+  type        = string
+  default     = "production-rds-sg"
+}
+
+variable "allow_alb_http" {
+  description = "Whether to allow inbound TCP 80 on the ALB for HTTP-to-HTTPS redirection."
+  type        = bool
+  default     = true
+}
+
+variable "app_port" {
+  description = "TCP port on which Nginx on EC2 receives traffic from the ALB (Spring Boot runs locally on 8080)."
+  type        = number
+  default     = 80
+
+  validation {
+    condition     = var.app_port >= 1 && var.app_port <= 65535
+    error_message = "app_port must be a valid TCP port between 1 and 65535."
+  }
+}
+
+variable "db_port" {
+  description = "TCP port on which PostgreSQL RDS listens."
+  type        = number
+  default     = 5432
+
+  validation {
+    condition     = var.db_port >= 1 && var.db_port <= 65535
+    error_message = "db_port must be a valid TCP port between 1 and 65535."
+  }
+}
+
+variable "ec2_iam_role_name" {
+  description = "Name of the IAM role attached to private EC2 instances."
+  type        = string
+  default     = "production-ec2-role"
+}
+
+variable "ec2_instance_profile_name" {
+  description = "Name of the EC2 instance profile wrapping the EC2 IAM role."
+  type        = string
+  default     = "production-ec2-instance-profile"
+}
+
+variable "deployment_bucket_name" {
+  description = "Name of the S3 bucket holding Spring Boot deployment artifacts (bucket is not created in Phase 4)."
+  type        = string
+  default     = "production-springboot-deployments"
+
+  validation {
+    condition     = length(trimspace(var.deployment_bucket_name)) >= 3
+    error_message = "deployment_bucket_name must be a valid S3 bucket name."
+  }
+}
+
+variable "deployment_artifact_prefix" {
+  description = "Object key prefix inside deployment_bucket_name allowed for EC2 read access."
+  type        = string
+  default     = "*"
+}
+
+# -----------------------------------------------------------------------------
+# Phase 5: Private EC2 Instance Variables
+# -----------------------------------------------------------------------------
+variable "ec2_instance_name" {
+  description = "Name tag for the private EC2 application server."
+  type        = string
+  default     = "production-app-server-1"
+}
+
+variable "ec2_instance_type" {
+  description = "EC2 instance type for the private application server."
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "ec2_root_volume_type" {
+  description = "EBS volume type for the EC2 root volume."
+  type        = string
+  default     = "gp3"
+}
+
+variable "ec2_root_volume_size" {
+  description = "Size of the EC2 root EBS volume in GiB."
+  type        = number
+  default     = 20
+
+  validation {
+    condition     = var.ec2_root_volume_size >= 8
+    error_message = "ec2_root_volume_size must be at least 8 GiB."
+  }
+}
