@@ -41,3 +41,13 @@ ec2_instance_name    = "production-app-server-1"
 ec2_instance_type    = "t3.micro"
 ec2_root_volume_type = "gp3"
 ec2_root_volume_size = 20
+
+# RDS PostgreSQL
+db_identifier              = "production-postgres-db"
+db_engine_version          = "16"
+db_instance_class          = "db.t3.micro"
+db_allocated_storage       = 20
+db_storage_type            = "gp3"
+db_name                    = "productiondb"
+db_username                = "dbadmin"
+db_backup_retention_period = 1

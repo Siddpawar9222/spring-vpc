@@ -59,3 +59,20 @@ module "ec2" {
   ec2_root_volume_size   = var.ec2_root_volume_size
   tags                   = var.tags
 }
+
+module "rds" {
+  source = "./modules/rds"
+
+  db_identifier              = var.db_identifier
+  db_engine_version          = var.db_engine_version
+  db_instance_class          = var.db_instance_class
+  db_allocated_storage       = var.db_allocated_storage
+  db_storage_type            = var.db_storage_type
+  db_name                    = var.db_name
+  db_username                = var.db_username
+  db_port                    = var.db_port
+  db_subnet_group_name       = module.network.database_subnet_group_name
+  vpc_security_group_ids     = [module.security_groups.rds_security_group_id]
+  db_backup_retention_period = var.db_backup_retention_period
+  tags                       = var.tags
+}

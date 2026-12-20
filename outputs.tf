@@ -119,3 +119,36 @@ output "deployment_bucket_arn" {
   description = "ARN of the S3 bucket storing application deployment artifacts."
   value       = module.s3.deployment_bucket_arn
 }
+
+# -----------------------------------------------------------------------------
+# RDS PostgreSQL Outputs
+# -----------------------------------------------------------------------------
+output "rds_identifier" {
+  description = "Identifier of the RDS PostgreSQL instance."
+  value       = module.rds.rds_identifier
+}
+
+output "rds_endpoint" {
+  description = "Connection endpoint (host:port) for the RDS PostgreSQL instance."
+  value       = module.rds.rds_endpoint
+}
+
+output "rds_address" {
+  description = "Hostname of the RDS PostgreSQL instance."
+  value       = module.rds.rds_address
+}
+
+output "rds_port" {
+  description = "Port on which the RDS PostgreSQL instance accepts connections."
+  value       = module.rds.rds_port
+}
+
+output "rds_db_name" {
+  description = "Initial database name created in the RDS PostgreSQL instance."
+  value       = module.rds.rds_db_name
+}
+
+output "rds_master_user_secret_arn" {
+  description = "ARN of the AWS Secrets Manager secret storing the RDS-managed master password."
+  value       = module.rds.rds_master_user_secret_arn
+}

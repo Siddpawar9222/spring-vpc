@@ -229,3 +229,64 @@ variable "ec2_root_volume_size" {
     error_message = "ec2_root_volume_size must be at least 8 GiB."
   }
 }
+
+# -----------------------------------------------------------------------------
+# RDS PostgreSQL Variables
+# -----------------------------------------------------------------------------
+variable "db_identifier" {
+  description = "Identifier for the RDS PostgreSQL DB instance."
+  type        = string
+  default     = "production-postgres-db"
+}
+
+variable "db_engine_version" {
+  description = "PostgreSQL major or minor engine version supported in ap-south-1."
+  type        = string
+  default     = "16"
+}
+
+variable "db_instance_class" {
+  description = "RDS DB instance class."
+  type        = string
+  default     = "db.t3.micro"
+}
+
+variable "db_allocated_storage" {
+  description = "Allocated storage for RDS in GiB."
+  type        = number
+  default     = 20
+
+  validation {
+    condition     = var.db_allocated_storage >= 20
+    error_message = "db_allocated_storage must be at least 20 GiB."
+  }
+}
+
+variable "db_storage_type" {
+  description = "RDS EBS storage type."
+  type        = string
+  default     = "gp3"
+}
+
+variable "db_name" {
+  description = "Initial PostgreSQL database name."
+  type        = string
+  default     = "productiondb"
+}
+
+variable "db_username" {
+  description = "Master username for the PostgreSQL database."
+  type        = string
+  default     = "dbadmin"
+}
+
+variable "db_backup_retention_period" {
+  description = "Number of days to retain automated RDS backups."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.db_backup_retention_period >= 0 && var.db_backup_retention_period <= 35
+    error_message = "db_backup_retention_period must be between 0 and 35 days."
+  }
+}
