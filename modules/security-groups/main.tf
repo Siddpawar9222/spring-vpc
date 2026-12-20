@@ -4,7 +4,7 @@
 resource "aws_security_group" "alb" {
   name        = var.alb_sg_name
   description = "Security group for the production Application Load Balancer."
-  vpc_id      = module.vpc.vpc_id
+  vpc_id      = var.vpc_id
 
   tags = merge(var.tags, {
     Name = var.alb_sg_name
@@ -58,7 +58,7 @@ resource "aws_vpc_security_group_egress_rule" "alb_to_ec2" {
 resource "aws_security_group" "ec2" {
   name        = var.ec2_sg_name
   description = "Security group for private Spring Boot EC2 instances."
-  vpc_id      = module.vpc.vpc_id
+  vpc_id      = var.vpc_id
 
   tags = merge(var.tags, {
     Name = var.ec2_sg_name
@@ -68,7 +68,7 @@ resource "aws_security_group" "ec2" {
 resource "aws_vpc_security_group_ingress_rule" "ec2_from_alb" {
   security_group_id            = aws_security_group.ec2.id
   description                  = "Allow application traffic only from the ALB security group."
-  referenced_security_group_id = aws_security_group.alb.id # Instead of allowing every IP address to access EC2, we allow traffic from the ALB's security group.
+  referenced_security_group_id = aws_security_group.alb.id
   from_port                    = var.app_port
   to_port                      = var.app_port
   ip_protocol                  = "tcp"
@@ -123,7 +123,7 @@ resource "aws_vpc_security_group_egress_rule" "ec2_http_out" {
 resource "aws_security_group" "rds" {
   name        = var.rds_sg_name
   description = "Security group for private PostgreSQL RDS instances."
-  vpc_id      = module.vpc.vpc_id
+  vpc_id      = var.vpc_id
 
   tags = merge(var.tags, {
     Name = var.rds_sg_name
@@ -142,7 +142,3 @@ resource "aws_vpc_security_group_ingress_rule" "rds_from_ec2" {
     Name = "${var.rds_sg_name}-from-ec2"
   })
 }
-
-# No egress rules are defined for RDS: AWS security groups are stateful, so
-# responses to established EC2 connections are allowed without opening outbound
-# initiation from the database tier.

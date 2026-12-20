@@ -1,76 +1,61 @@
-module "vpc" {
-  source  = "terraform-aws-modules/vpc/aws"
-  version = "6.9.0"
+module "network" {
+  source = "./modules/vpc"
 
-  name = var.vpc_name
-  cidr = var.vpc_cidr
-  azs  = var.availability_zones
-
-  public_subnets        = var.public_subnet_cidrs
+  aws_region            = var.aws_region
+  vpc_name              = var.vpc_name
+  vpc_cidr              = var.vpc_cidr
+  availability_zones    = var.availability_zones
+  public_subnet_cidrs   = var.public_subnet_cidrs
   public_subnet_names   = var.public_subnet_names
-  private_subnets       = var.private_subnet_cidrs
+  private_subnet_cidrs  = var.private_subnet_cidrs
   private_subnet_names  = var.private_subnet_names
-  database_subnets      = var.database_subnet_cidrs
+  database_subnet_cidrs = var.database_subnet_cidrs
   database_subnet_names = var.database_subnet_names
+  enable_dns_support    = var.enable_dns_support
+  enable_dns_hostnames  = var.enable_dns_hostnames
+  tags                  = var.tags
+}
 
-  enable_dns_support   = var.enable_dns_support
-  enable_dns_hostnames = var.enable_dns_hostnames
+module "security_groups" {
+  source = "./modules/security-groups"
 
-  # Phase 2: Enable Internet Gateway and public default route; keep auto-assign public IP disabled.
-  create_igw                           = true
-  create_public_internet_gateway_route = true
-  map_public_ip_on_launch              = false
+  vpc_id         = module.network.vpc_id
+  alb_sg_name    = var.alb_sg_name
+  ec2_sg_name    = var.ec2_sg_name
+  rds_sg_name    = var.rds_sg_name
+  allow_alb_http = var.allow_alb_http
+  app_port       = var.app_port
+  db_port        = var.db_port
+  tags           = var.tags
+}
 
-  igw_tags = {
-    Name = "${var.vpc_name}-igw"
-  }
+module "s3" {
+  source = "./modules/s3"
 
-  # Phase 3: Enable a single shared NAT Gateway (with 1 EIP) in the first public subnet for private outbound traffic.
-  enable_nat_gateway     = true
-  single_nat_gateway     = true
-  one_nat_gateway_per_az = false
+  deployment_bucket_name = var.deployment_bucket_name
+  tags                   = var.tags
+}
 
-  nat_eip_names     = ["${var.vpc_name}-nat-eip"]
-  nat_gateway_names = ["${var.vpc_name}-nat-gw"]
+module "iam" {
+  source = "./modules/iam"
 
-  # Use a single shared route table for public subnets and a single shared route table for private subnets.
-  create_multiple_public_route_tables = false
+  ec2_iam_role_name          = var.ec2_iam_role_name
+  ec2_instance_profile_name  = var.ec2_instance_profile_name
+  deployment_bucket_arn      = module.s3.deployment_bucket_arn
+  deployment_artifact_prefix = var.deployment_artifact_prefix
+  tags                       = var.tags
+}
 
-  public_route_table_tags = {
-    Name = "${var.vpc_name}-public-rt"
-  }
+module "ec2" {
+  source = "./modules/ec2"
 
-  private_route_table_tags = {
-    Name = "${var.vpc_name}-private-rt"
-  }
-
-  # Dedicated isolated database subnets, shared route table (local-only), and RDS DB subnet group.
-  create_database_subnet_route_table     = true
-  create_database_internet_gateway_route = false
-  create_database_nat_gateway_route      = false
-  create_database_subnet_group           = true
-  database_subnet_group_name             = "${var.vpc_name}-db-subnet-group"
-
-  database_route_table_tags = {
-    Name = "${var.vpc_name}-database-rt"
-  }
-
-  # VPN Gateway and custom DHCP options remain excluded.
-  enable_vpn_gateway  = false
-  enable_dhcp_options = false
-
-  # Do not manage or create additional default network controls.
-  manage_default_network_acl    = false
-  manage_default_route_table    = false
-  manage_default_security_group = false
-
-  # No flow logs, egress-only gateway, or other optional facilities.
-  enable_flow_log                       = false
-  create_egress_only_igw                = false
-  create_elasticache_subnet_group       = false
-  create_redshift_subnet_group          = false
-  create_elasticache_subnet_route_table = false
-  create_redshift_subnet_route_table    = false
-
-  tags = var.tags
+  ec2_instance_name      = var.ec2_instance_name
+  ec2_instance_type      = var.ec2_instance_type
+  subnet_id              = module.network.private_subnet_ids[0]
+  vpc_security_group_ids = [module.security_groups.ec2_security_group_id]
+  iam_instance_profile   = module.iam.ec2_instance_profile_name
+  user_data_path         = "${path.module}/scripts/user-data.sh"
+  ec2_root_volume_type   = var.ec2_root_volume_type
+  ec2_root_volume_size   = var.ec2_root_volume_size
+  tags                   = var.tags
 }
