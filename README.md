@@ -90,3 +90,26 @@ terraform plan -destroy
 ```
 
 If the destroy plan contains only this project's Phase 1 objects and you intend to remove them, run `terraform destroy` and confirm the prompt. This deletes the managed VPC, subnets, and related module-created subnet routing resources. Keep the state file and do not manually delete resources in the console while Terraform still manages them. If later phases add resources to this same state, do not run a whole-state destroy; use a separate state/workspace for phases or carefully target only reviewed Phase 1 addresses.
+
+## Initial EC2 Provisioning Workflow (User Data)
+
+`aws_instance.app_server_1` in `ec2.tf` passes `scripts/user-data.sh` on first boot and sets `user_data_replace_on_change = true`.
+
+1. **Review and apply:** Run `terraform plan` and `terraform apply` after reviewing changes. If `scripts/user-data.sh` changes on an already-created EC2 instance, Terraform will destroy and recreate `app_server_1` so cloud-init runs the updated script on a fresh instance.
+2. **Connect via Session Manager:** No SSH port is open. Use AWS Console (**EC2 → Connect → Session Manager**) or PowerShell:
+   ```powershell
+   aws ssm start-session --target <ec2_instance_id>
+   ```
+3. **Inspect cloud-init logs:**
+   ```bash
+   sudo cat /var/log/cloud-init-output.log
+   sudo cloud-init status --wait
+   ```
+4. **Verify installed services and directories:**
+   ```bash
+   java -version
+   sudo nginx -t
+   sudo systemctl status nginx
+   sudo systemctl is-enabled production-app.service
+   ```
+   `production-app.service` is enabled at boot but intentionally **not started** until `/opt/production-app/application.jar` and frontend assets in `/var/www/production-app` are deployed in a later phase.

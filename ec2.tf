@@ -37,6 +37,9 @@ resource "aws_instance" "app_server_1" {
   iam_instance_profile        = aws_iam_instance_profile.ec2.name
   associate_public_ip_address = false
 
+  user_data                   = file("${path.module}/scripts/user-data.sh")
+  user_data_replace_on_change = true
+
   root_block_device {
     volume_type           = var.ec2_root_volume_type
     volume_size           = var.ec2_root_volume_size
