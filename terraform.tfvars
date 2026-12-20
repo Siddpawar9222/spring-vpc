@@ -51,3 +51,16 @@ db_storage_type            = "gp3"
 db_name                    = "productiondb"
 db_username                = "dbadmin"
 db_backup_retention_period = 1
+
+# CI/CD: Replace placeholders with your actual GitHub org/username and repository names before applying.
+create_github_oidc_provider               = true
+github_org                                = "Siddpawar9222"
+github_backend_repo                       = "product-backend"
+github_frontend_repo                      = "product-frontend"
+github_deploy_branch                      = "master"
+codedeploy_service_role_name              = "production-codedeploy-service-role"
+codedeploy_backend_app_name               = "production-backend"
+codedeploy_frontend_app_name              = "production-frontend"
+codedeploy_backend_deployment_group_name  = "production-backend-deployment-group"
+codedeploy_frontend_deployment_group_name = "production-frontend-deployment-group"
+log_retention_days                        = 30

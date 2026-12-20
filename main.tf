@@ -39,10 +39,13 @@ module "s3" {
 module "iam" {
   source = "./modules/iam"
 
+  aws_region                 = var.aws_region
   ec2_iam_role_name          = var.ec2_iam_role_name
   ec2_instance_profile_name  = var.ec2_instance_profile_name
   deployment_bucket_arn      = module.s3.deployment_bucket_arn
   deployment_artifact_prefix = var.deployment_artifact_prefix
+  rds_master_user_secret_arn = module.rds.rds_master_user_secret_arn
+  cloudwatch_log_group_names = var.cloudwatch_log_group_names
   tags                       = var.tags
 }
 
@@ -75,4 +78,53 @@ module "rds" {
   vpc_security_group_ids     = [module.security_groups.rds_security_group_id]
   db_backup_retention_period = var.db_backup_retention_period
   tags                       = var.tags
+}
+
+module "cloudwatch" {
+  source = "./modules/cloudwatch"
+
+  name_prefix        = "production"
+  log_retention_days = var.log_retention_days
+  ec2_instance_id    = module.ec2.ec2_instance_id
+  rds_identifier     = module.rds.rds_identifier
+  tags               = var.tags
+}
+
+module "iam_codedeploy" {
+  source = "./modules/iam-codedeploy"
+
+  codedeploy_service_role_name = var.codedeploy_service_role_name
+  tags                         = var.tags
+}
+
+module "codedeploy" {
+  source = "./modules/codedeploy"
+
+  backend_app_name               = var.codedeploy_backend_app_name
+  frontend_app_name              = var.codedeploy_frontend_app_name
+  backend_deployment_group_name  = var.codedeploy_backend_deployment_group_name
+  frontend_deployment_group_name = var.codedeploy_frontend_deployment_group_name
+  codedeploy_service_role_arn    = module.iam_codedeploy.codedeploy_service_role_arn
+  target_ec2_name_tag            = var.ec2_instance_name
+  target_ec2_env_tag             = lookup(var.tags, "Environment", "production")
+  rollback_alarm_names           = [module.cloudwatch.ec2_status_check_alarm_name]
+  tags                           = var.tags
+}
+
+module "iam_github_oidc" {
+  source = "./modules/iam-github-oidc"
+
+  create_github_oidc_provider   = var.create_github_oidc_provider
+  aws_region                    = var.aws_region
+  role_name_prefix              = "production"
+  github_org                    = var.github_org
+  github_backend_repo           = var.github_backend_repo
+  github_frontend_repo          = var.github_frontend_repo
+  github_deploy_branch          = var.github_deploy_branch
+  deployment_bucket_arn         = module.s3.deployment_bucket_arn
+  backend_app_name              = module.codedeploy.backend_app_name
+  backend_deployment_group_arn  = module.codedeploy.backend_deployment_group_arn
+  frontend_app_name             = module.codedeploy.frontend_app_name
+  frontend_deployment_group_arn = module.codedeploy.frontend_deployment_group_arn
+  tags                          = var.tags
 }

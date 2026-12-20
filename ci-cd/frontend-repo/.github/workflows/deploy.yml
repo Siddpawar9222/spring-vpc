@@ -1,0 +1,92 @@
+name: Deploy React Frontend
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+  CODEDEPLOY_APP: production-frontend
+  CODEDEPLOY_GROUP: production-frontend-deployment-group
+  VITE_API_BASE_URL: /api
+
+jobs:
+  build-and-deploy:
+    name: Build, Test, and Deploy Frontend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run lint (if configured)
+        run: npm run lint --if-present
+
+      - name: Run tests (if configured)
+        run: npm test --if-present -- --watchAll=false
+
+      - name: Build production bundle
+        env:
+          VITE_API_BASE_URL: ${{ env.VITE_API_BASE_URL }}
+        run: npm run build
+
+      - name: Prepare and validate CodeDeploy bundle
+        run: |
+          set -euo pipefail
+          if [[ ! -f dist/index.html ]]; then
+            echo "ERROR: dist/index.html not found after build."
+            exit 1
+          fi
+          rm -rf bundle
+          mkdir -p bundle/scripts bundle/dist
+          cp -r dist/* bundle/dist/
+          cp appspec.yml bundle/appspec.yml
+          cp scripts/*.sh bundle/scripts/
+          chmod +x bundle/scripts/*.sh
+          test -f bundle/appspec.yml
+          test -f bundle/dist/index.html
+          test -f bundle/scripts/validate_service.sh
+          (cd bundle && zip -r ../frontend-bundle.zip .)
+
+      - name: Configure AWS credentials via GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Upload bundle to private S3
+        run: |
+          set -euo pipefail
+          S3_KEY="frontend/releases/${{ github.sha }}/frontend-bundle.zip"
+          aws s3 cp frontend-bundle.zip "s3://${{ vars.DEPLOYMENT_BUCKET }}/${S3_KEY}"
+          echo "S3_KEY=${S3_KEY}" >> "${GITHUB_ENV}"
+
+      - name: Trigger CodeDeploy and wait for completion
+        run: |
+          set -euo pipefail
+          DEPLOYMENT_ID="$(aws deploy create-deployment \
+            --application-name "${{ env.CODEDEPLOY_APP }}" \
+            --deployment-group-name "${{ env.CODEDEPLOY_GROUP }}" \
+            --s3-location "bucket=${{ vars.DEPLOYMENT_BUCKET }},key=${{ env.S3_KEY }},bundleType=zip" \
+            --description "Frontend commit ${{ github.sha }}" \
+            --query 'deploymentId' \
+            --output text)"
+          echo "Started CodeDeploy deployment: ${DEPLOYMENT_ID}"
+          aws deploy wait deployment-successful --deployment-id "${DEPLOYMENT_ID}"
+          STATUS="$(aws deploy get-deployment --deployment-id "${DEPLOYMENT_ID}" --query 'deploymentInfo.status' --output text)"
+          echo "Deployment ${DEPLOYMENT_ID} finished with status: ${STATUS}"

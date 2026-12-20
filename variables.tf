@@ -290,3 +290,84 @@ variable "db_backup_retention_period" {
     error_message = "db_backup_retention_period must be between 0 and 35 days."
   }
 }
+
+# -----------------------------------------------------------------------------
+# CI/CD (GitHub OIDC, CodeDeploy, CloudWatch) Variables
+# -----------------------------------------------------------------------------
+variable "create_github_oidc_provider" {
+  description = "Whether to create the GitHub OIDC provider in IAM (set false if already present in this AWS account)."
+  type        = bool
+  default     = true
+}
+
+variable "github_org" {
+  description = "GitHub organization or username that owns the backend and frontend repositories."
+  type        = string
+  default     = "REPLACE_WITH_GITHUB_ORG"
+}
+
+variable "github_backend_repo" {
+  description = "GitHub repository name (without org) for the Spring Boot backend."
+  type        = string
+  default     = "REPLACE_WITH_BACKEND_REPO"
+}
+
+variable "github_frontend_repo" {
+  description = "GitHub repository name (without org) for the React frontend."
+  type        = string
+  default     = "REPLACE_WITH_FRONTEND_REPO"
+}
+
+variable "github_deploy_branch" {
+  description = "Git branch allowed to trigger production deployments via OIDC."
+  type        = string
+  default     = "main"
+}
+
+variable "codedeploy_service_role_name" {
+  description = "Name of the IAM service role for AWS CodeDeploy."
+  type        = string
+  default     = "production-codedeploy-service-role"
+}
+
+variable "codedeploy_backend_app_name" {
+  description = "AWS CodeDeploy application name for the backend."
+  type        = string
+  default     = "production-backend"
+}
+
+variable "codedeploy_frontend_app_name" {
+  description = "AWS CodeDeploy application name for the frontend."
+  type        = string
+  default     = "production-frontend"
+}
+
+variable "codedeploy_backend_deployment_group_name" {
+  description = "AWS CodeDeploy deployment group name for the backend."
+  type        = string
+  default     = "production-backend-deployment-group"
+}
+
+variable "codedeploy_frontend_deployment_group_name" {
+  description = "AWS CodeDeploy deployment group name for the frontend."
+  type        = string
+  default     = "production-frontend-deployment-group"
+}
+
+variable "log_retention_days" {
+  description = "Retention period in days for CloudWatch Log Groups."
+  type        = number
+  default     = 30
+}
+
+variable "cloudwatch_log_group_names" {
+  description = "CloudWatch Log Group names that EC2 CloudWatch Agent writes to."
+  type        = list(string)
+  default = [
+    "/production/ec2/system",
+    "/production/app/spring-boot",
+    "/production/nginx/access",
+    "/production/nginx/error",
+    "/production/codedeploy/agent"
+  ]
+}

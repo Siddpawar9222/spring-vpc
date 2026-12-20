@@ -66,6 +66,70 @@ resource "aws_iam_role_policy_attachment" "ec2_s3_deployment_read" {
   policy_arn = aws_iam_policy.s3_deployment_read.arn
 }
 
+# Least-privilege Secrets Manager read access for RDS-managed PostgreSQL credentials.
+data "aws_iam_policy_document" "rds_secret_read" {
+  statement {
+    sid    = "AllowReadRDSSecret"
+    effect = "Allow"
+    actions = [
+      "secretsmanager:GetSecretValue",
+      "secretsmanager:DescribeSecret"
+    ]
+    resources = [
+      var.rds_master_user_secret_arn
+    ]
+  }
+}
+
+resource "aws_iam_policy" "rds_secret_read" {
+  name        = "${var.ec2_iam_role_name}-rds-secret-read"
+  description = "Least-privilege read access to the RDS-managed PostgreSQL secret in Secrets Manager."
+  policy      = data.aws_iam_policy_document.rds_secret_read.json
+
+  tags = merge(var.tags, {
+    Name = "${var.ec2_iam_role_name}-rds-secret-read"
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "ec2_rds_secret_read" {
+  role       = aws_iam_role.ec2.name
+  policy_arn = aws_iam_policy.rds_secret_read.arn
+}
+
+data "aws_caller_identity" "current" {}
+
+# Least-privilege CloudWatch Logs shipping for CloudWatch Agent.
+data "aws_iam_policy_document" "cloudwatch_logs_write" {
+  statement {
+    sid    = "AllowWriteApplicationLogs"
+    effect = "Allow"
+    actions = [
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+      "logs:DescribeLogStreams"
+    ]
+    resources = [
+      for name in var.cloudwatch_log_group_names :
+      "arn:aws:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:${name}:*"
+    ]
+  }
+}
+
+resource "aws_iam_policy" "cloudwatch_logs_write" {
+  name        = "${var.ec2_iam_role_name}-cloudwatch-logs-write"
+  description = "Least-privilege CloudWatch Logs write permissions for EC2, Nginx, Spring Boot, and CodeDeploy logs."
+  policy      = data.aws_iam_policy_document.cloudwatch_logs_write.json
+
+  tags = merge(var.tags, {
+    Name = "${var.ec2_iam_role_name}-cloudwatch-logs-write"
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "ec2_cloudwatch_logs_write" {
+  role       = aws_iam_role.ec2.name
+  policy_arn = aws_iam_policy.cloudwatch_logs_write.arn
+}
+
 resource "aws_iam_instance_profile" "ec2" {
   name = var.ec2_instance_profile_name
   role = aws_iam_role.ec2.name

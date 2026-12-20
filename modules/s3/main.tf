@@ -42,3 +42,24 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "deployment_artifa
     }
   }
 }
+
+resource "aws_s3_bucket_lifecycle_configuration" "deployment_artifacts" {
+  bucket = aws_s3_bucket.deployment_artifacts.id
+
+  rule {
+    id     = "expire-old-deployment-releases"
+    status = "Enabled"
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+
+    expiration {
+      days = 90
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 30
+    }
+  }
+}

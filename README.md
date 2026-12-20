@@ -113,3 +113,35 @@ If the destroy plan contains only this project's Phase 1 objects and you intend 
    sudo systemctl is-enabled production-app.service
    ```
    `production-app.service` is enabled at boot but intentionally **not started** until `/opt/production-app/application.jar` and frontend assets in `/var/www/production-app` are deployed in a later phase.
+
+## CI/CD Pipeline Architecture (GitHub Actions + OIDC + S3 + CodeDeploy)
+
+Both the Spring Boot backend and React (Vite) frontend repositories deploy independently to `production-app-server-1` without permanent AWS keys or SSH:
+
+```text
+GitHub (backend / frontend push to main)
+  -> GitHub Actions (build + unit tests + zip CodeDeploy bundle)
+  -> GitHub OIDC (assume role via sts:AssumeRoleWithWebIdentity)
+  -> Private S3 Bucket (<bucket>/{backend,frontend}/releases/<commit-sha>/*.zip)
+  -> AWS CodeDeploy (production-backend / production-frontend)
+  -> EC2 CodeDeploy Agent (pulls bundle via S3 Gateway Endpoint, swaps artifact, validates health)
+```
+
+### IAM Role Responsibilities
+* **`production-ec2-role` (`modules/iam`):** Assumed by EC2. Grants SSM Session Manager access, read-only access to the S3 deployment bucket, read-only access to the RDS Secrets Manager secret, and CloudWatch Logs write access.
+* **`production-codedeploy-service-role` (`modules/iam-codedeploy`):** Assumed by `codedeploy.amazonaws.com` (`AWSCodeDeployRole`) to target `production-app-server-1` by tags (`Name=production-app-server-1`, `Environment=production`).
+* **`production-github-backend-deploy` & `production-github-frontend-deploy` (`modules/iam-github-oidc`):** Separate OIDC-federated roles restricted to `repo:<org>/<repo>:ref:refs/heads/main`, scoped to uploading to `backend/releases/*` or `frontend/releases/*` and triggering only their respective CodeDeploy deployment group.
+
+### GitHub Repository Setup
+1. Update `github_org`, `github_backend_repo`, and `github_frontend_repo` in `terraform.tfvars` and apply Terraform.
+2. Copy `ci-cd/backend-repo/` into your backend repository root and `ci-cd/frontend-repo/` into your frontend repository root.
+3. In each GitHub repository under **Settings → Secrets and variables → Actions → Variables**, add:
+   * `AWS_ROLE_ARN` = `github_backend_role_arn` (or `github_frontend_role_arn`) from `terraform output`
+   * `DEPLOYMENT_BUCKET` = `deployment_bucket_name` from `terraform output`
+4. No `AWS_ACCESS_KEY_ID` or `AWS_SECRET_ACCESS_KEY` secrets are needed.
+
+### Monitoring, Troubleshooting & Rollback
+* **CloudWatch Log Groups (30-day retention):** `/production/ec2/system`, `/production/app/spring-boot`, `/production/nginx/access`, `/production/nginx/error`, `/production/codedeploy/agent`.
+* **CloudWatch Alarms:** EC2 `StatusCheckFailed` (linked to CodeDeploy auto-rollback), EC2 high CPU, RDS high CPU, and RDS low free storage (`< 2 GiB`).
+* **Rollback:** Both deployment groups enable `auto_rollback_configuration` (`DEPLOYMENT_FAILURE`, `DEPLOYMENT_STOP_ON_ALARM`). Additionally, `validate_service.sh` restores `/opt/production-app/backup/application.jar.bak` or `/var/www/production-app-backup` on health-check failure before exiting non-zero.
+* **Single-EC2 limitation:** `CodeDeployDefault.OneAtATime` on a single instance causes a brief service restart (~10–30s) during backend deployments. Adding an ALB + Auto Scaling Group across `ap-south-1a` and `ap-south-1b` enables rolling or blue/green zero-downtime deployments.

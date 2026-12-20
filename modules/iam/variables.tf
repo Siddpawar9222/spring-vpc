@@ -18,6 +18,21 @@ variable "deployment_artifact_prefix" {
   type        = string
 }
 
+variable "aws_region" {
+  description = "AWS region for IAM policy ARN construction."
+  type        = string
+}
+
+variable "rds_master_user_secret_arn" {
+  description = "ARN of the RDS-managed Secrets Manager secret for database credentials."
+  type        = string
+}
+
+variable "cloudwatch_log_group_names" {
+  description = "List of CloudWatch Log Group names that the EC2 CloudWatch Agent can write to."
+  type        = list(string)
+}
+
 variable "tags" {
   description = "Tags applied to IAM resources."
   type        = map(string)

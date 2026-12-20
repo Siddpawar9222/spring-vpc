@@ -152,3 +152,46 @@ output "rds_master_user_secret_arn" {
   description = "ARN of the AWS Secrets Manager secret storing the RDS-managed master password."
   value       = module.rds.rds_master_user_secret_arn
 }
+
+# -----------------------------------------------------------------------------
+# CI/CD (CodeDeploy, GitHub OIDC, CloudWatch) Outputs
+# -----------------------------------------------------------------------------
+output "github_backend_role_arn" {
+  description = "IAM Role ARN for the backend GitHub Actions workflow (AWS_ROLE_ARN)."
+  value       = module.iam_github_oidc.github_backend_role_arn
+}
+
+output "github_frontend_role_arn" {
+  description = "IAM Role ARN for the frontend GitHub Actions workflow (AWS_ROLE_ARN)."
+  value       = module.iam_github_oidc.github_frontend_role_arn
+}
+
+output "codedeploy_service_role_arn" {
+  description = "ARN of the AWS CodeDeploy service role."
+  value       = module.iam_codedeploy.codedeploy_service_role_arn
+}
+
+output "codedeploy_backend_app_name" {
+  description = "CodeDeploy backend application name."
+  value       = module.codedeploy.backend_app_name
+}
+
+output "codedeploy_backend_deployment_group_name" {
+  description = "CodeDeploy backend deployment group name."
+  value       = module.codedeploy.backend_deployment_group_name
+}
+
+output "codedeploy_frontend_app_name" {
+  description = "CodeDeploy frontend application name."
+  value       = module.codedeploy.frontend_app_name
+}
+
+output "codedeploy_frontend_deployment_group_name" {
+  description = "CodeDeploy frontend deployment group name."
+  value       = module.codedeploy.frontend_deployment_group_name
+}
+
+output "sns_alerts_topic_arn" {
+  description = "ARN of the SNS topic for CloudWatch alarms."
+  value       = module.cloudwatch.sns_alerts_topic_arn
+}
