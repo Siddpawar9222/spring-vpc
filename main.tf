@@ -6,10 +6,12 @@ module "vpc" {
   cidr = var.vpc_cidr
   azs  = var.availability_zones
 
-  public_subnets       = var.public_subnet_cidrs
-  public_subnet_names  = var.public_subnet_names
-  private_subnets      = var.private_subnet_cidrs
-  private_subnet_names = var.private_subnet_names
+  public_subnets        = var.public_subnet_cidrs
+  public_subnet_names   = var.public_subnet_names
+  private_subnets       = var.private_subnet_cidrs
+  private_subnet_names  = var.private_subnet_names
+  database_subnets      = var.database_subnet_cidrs
+  database_subnet_names = var.database_subnet_names
 
   enable_dns_support   = var.enable_dns_support
   enable_dns_hostnames = var.enable_dns_hostnames
@@ -42,7 +44,18 @@ module "vpc" {
     Name = "${var.vpc_name}-private-rt"
   }
 
-  # VPN Gateway and custom DHCP options remain excluded in Phase 3.
+  # Dedicated isolated database subnets, shared route table (local-only), and RDS DB subnet group.
+  create_database_subnet_route_table     = true
+  create_database_internet_gateway_route = false
+  create_database_nat_gateway_route      = false
+  create_database_subnet_group           = true
+  database_subnet_group_name             = "${var.vpc_name}-db-subnet-group"
+
+  database_route_table_tags = {
+    Name = "${var.vpc_name}-database-rt"
+  }
+
+  # VPN Gateway and custom DHCP options remain excluded.
   enable_vpn_gateway  = false
   enable_dhcp_options = false
 
@@ -54,7 +67,6 @@ module "vpc" {
   # No flow logs, egress-only gateway, or other optional facilities.
   enable_flow_log                       = false
   create_egress_only_igw                = false
-  create_database_subnet_group          = false
   create_elasticache_subnet_group       = false
   create_redshift_subnet_group          = false
   create_elasticache_subnet_route_table = false

@@ -76,6 +76,28 @@ variable "private_subnet_names" {
   }
 }
 
+variable "database_subnet_cidrs" {
+  description = "CIDR blocks for private database tier subnets, aligned with availability_zones."
+  type        = list(string)
+  default     = ["10.0.21.0/24", "10.0.22.0/24"]
+
+  validation {
+    condition     = length(var.database_subnet_cidrs) >= 2 && alltrue([for c in var.database_subnet_cidrs : can(cidrhost(c, 0))])
+    error_message = "database_subnet_cidrs must contain at least two valid IPv4 CIDR blocks."
+  }
+}
+
+variable "database_subnet_names" {
+  description = "Name tags for private database tier subnets, aligned with database_subnet_cidrs."
+  type        = list(string)
+  default     = ["database-subnet-1", "database-subnet-2"]
+
+  validation {
+    condition     = length(var.database_subnet_names) >= 2 && alltrue([for n in var.database_subnet_names : length(trimspace(n)) > 0])
+    error_message = "database_subnet_names must contain at least two non-empty subnet names."
+  }
+}
+
 variable "enable_dns_support" {
   description = "Enable DNS resolution in the VPC."
   type        = bool

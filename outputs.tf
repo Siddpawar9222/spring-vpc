@@ -18,6 +18,21 @@ output "private_subnet_ids" {
   value       = module.vpc.private_subnets
 }
 
+output "database_subnet_ids" {
+  description = "IDs of the private database tier subnets, ordered by availability zone."
+  value       = module.vpc.database_subnets
+}
+
+output "database_subnet_group_name" {
+  description = "Name of the RDS DB subnet group."
+  value       = module.vpc.database_subnet_group_name
+}
+
+output "database_route_table_ids" {
+  description = "IDs of the database route tables."
+  value       = module.vpc.database_route_table_ids
+}
+
 output "availability_zones" {
   description = "Availability Zones used by this VPC."
   value       = module.vpc.azs

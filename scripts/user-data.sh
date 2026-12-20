@@ -105,3 +105,57 @@ systemctl daemon-reload
 systemctl enable production-app.service
 
 log "Initial EC2 provisioning completed successfully."
+
+
+
+
+# ==============================================================================
+# EC2 INITIAL SERVER PROVISIONING (USER DATA)
+#
+# This script runs automatically as root when the EC2 instance boots for the
+# first time. It prepares the EC2 server to host our React + Spring Boot
+# application without manually configuring the instance.
+#
+# What this script does:
+#
+# 1. Updates the Ubuntu package indexes and installs OpenJDK 21 and Nginx.
+#
+# 2. Enables and starts Nginx so it runs automatically whenever the EC2
+#    instance starts.
+#
+# 3. Creates a dedicated Linux system user named 'appuser' to run the
+#    Spring Boot application instead of running it as root.
+#
+# 4. Creates the required application directories:
+#      /opt/production-app       -> Stores the Spring Boot JAR.
+#      /var/log/production-app   -> Stores application logs.
+#      /var/www/production-app   -> Stores the React production build.
+#
+# 5. Assigns appropriate ownership and permissions to these directories so
+#    the application user and Nginx can access only what they need.
+#
+# 6. Configures Nginx as the web server and reverse proxy:
+#      - Serves the React frontend from /var/www/production-app.
+#      - Supports React client-side routing using index.html fallback.
+#      - Forwards /api/ requests to Spring Boot running on localhost:8080.
+#      - Preserves the original API request path and forwards request headers.
+#
+# 7. Enables the production-app Nginx site, removes the default Nginx site,
+#    validates the configuration, and reloads Nginx.
+#
+# 8. Creates a systemd service named 'production-app.service' to manage the
+#    Spring Boot application:
+#      - Runs the JAR using Java 21 as the dedicated appuser.
+#      - Uses port 8080.
+#      - Automatically restarts the application if it fails.
+#      - Sends application output to the systemd journal.
+#
+# 9. Reloads systemd and enables the Spring Boot service at boot.
+#    The service is intentionally not started because the application JAR
+#    will be deployed later through our CI/CD pipeline.
+#
+# Expected result:
+# The EC2 instance is fully prepared to host the application. Nginx is running,
+# Java is installed, and the Spring Boot systemd service is ready. The CI/CD
+# pipeline will deploy the React build and Spring Boot JAR separately.
+# ==============================================================================

@@ -12,6 +12,9 @@ public_subnet_names = ["public-subnet-1", "public-subnet-2"]
 private_subnet_cidrs = ["10.0.11.0/24", "10.0.12.0/24"]
 private_subnet_names = ["private-subnet-1", "private-subnet-2"]
 
+database_subnet_cidrs = ["10.0.21.0/24", "10.0.22.0/24"]
+database_subnet_names = ["database-subnet-1", "database-subnet-2"]
+
 enable_dns_support   = true
 enable_dns_hostnames = true
 
