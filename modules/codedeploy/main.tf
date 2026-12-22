@@ -23,24 +23,17 @@ resource "aws_codedeploy_deployment_group" "backend" {
   deployment_config_name = "CodeDeployDefault.OneAtATime"
 
   deployment_style {
-    deployment_option = "WITHOUT_TRAFFIC_CONTROL"
+    deployment_option = "WITH_TRAFFIC_CONTROL"
     deployment_type   = "IN_PLACE"
   }
 
-  # Target the existing EC2 instance by tags; compatible with adding autoscaling_groups later.
-  ec2_tag_set {
-    ec2_tag_filter {
-      key   = "Name"
-      type  = "KEY_AND_VALUE"
-      value = var.target_ec2_name_tag
-    }
-
-    ec2_tag_filter {
-      key   = "Environment"
-      type  = "KEY_AND_VALUE"
-      value = var.target_ec2_env_tag
+  load_balancer_info {
+    target_group_info {
+      name = var.target_group_name
     }
   }
+
+  autoscaling_groups = var.autoscaling_group_names
 
   auto_rollback_configuration {
     enabled = true
@@ -67,23 +60,17 @@ resource "aws_codedeploy_deployment_group" "frontend" {
   deployment_config_name = "CodeDeployDefault.OneAtATime"
 
   deployment_style {
-    deployment_option = "WITHOUT_TRAFFIC_CONTROL"
+    deployment_option = "WITH_TRAFFIC_CONTROL"
     deployment_type   = "IN_PLACE"
   }
 
-  ec2_tag_set {
-    ec2_tag_filter {
-      key   = "Name"
-      type  = "KEY_AND_VALUE"
-      value = var.target_ec2_name_tag
-    }
-
-    ec2_tag_filter {
-      key   = "Environment"
-      type  = "KEY_AND_VALUE"
-      value = var.target_ec2_env_tag
+  load_balancer_info {
+    target_group_info {
+      name = var.target_group_name
     }
   }
+
+  autoscaling_groups = var.autoscaling_group_names
 
   auto_rollback_configuration {
     enabled = true

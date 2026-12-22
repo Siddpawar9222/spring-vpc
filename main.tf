@@ -49,18 +49,42 @@ module "iam" {
   tags                       = var.tags
 }
 
-module "ec2" {
-  source = "./modules/ec2"
+module "alb" {
+  source = "./modules/alb"
 
-  ec2_instance_name      = var.ec2_instance_name
-  ec2_instance_type      = var.ec2_instance_type
-  subnet_id              = module.network.private_subnet_ids[0]
-  vpc_security_group_ids = [module.security_groups.ec2_security_group_id]
-  iam_instance_profile   = module.iam.ec2_instance_profile_name
-  user_data_path         = "${path.module}/scripts/user-data.sh"
-  ec2_root_volume_type   = var.ec2_root_volume_type
-  ec2_root_volume_size   = var.ec2_root_volume_size
-  tags                   = var.tags
+  alb_name              = var.alb_name
+  target_group_name     = var.alb_target_group_name
+  vpc_id                = module.network.vpc_id
+  public_subnet_ids     = module.network.public_subnet_ids
+  alb_security_group_id = module.security_groups.alb_security_group_id
+  app_port              = var.app_port
+  tags                  = var.tags
+}
+
+module "asg" {
+  source = "./modules/asg"
+
+  name_prefix                   = "production"
+  ec2_instance_name             = var.ec2_instance_name
+  ec2_instance_type             = var.ec2_instance_type
+  iam_instance_profile          = module.iam.ec2_instance_profile_name
+  vpc_security_group_ids        = [module.security_groups.ec2_security_group_id]
+  private_subnet_ids            = module.network.private_subnet_ids
+  target_group_arn              = module.alb.target_group_arn
+  user_data_path                = "${path.module}/scripts/user-data.sh"
+  ec2_root_volume_type          = var.ec2_root_volume_type
+  ec2_root_volume_size          = var.ec2_root_volume_size
+  rds_secret_arn                = module.rds.rds_master_user_secret_arn
+  rds_endpoint                  = module.rds.rds_endpoint
+  rds_db_name                   = module.rds.rds_db_name
+  asg_min_size                  = var.asg_min_size
+  asg_desired_capacity          = var.asg_desired_capacity
+  asg_max_size                  = var.asg_max_size
+  asg_health_check_type         = var.asg_health_check_type
+  asg_health_check_grace_period = var.asg_health_check_grace_period
+  asg_instance_warmup           = var.asg_instance_warmup
+  asg_target_cpu                = var.asg_target_cpu
+  tags                          = var.tags
 }
 
 module "rds" {
@@ -83,11 +107,11 @@ module "rds" {
 module "cloudwatch" {
   source = "./modules/cloudwatch"
 
-  name_prefix        = "production"
-  log_retention_days = var.log_retention_days
-  ec2_instance_id    = module.ec2.ec2_instance_id
-  rds_identifier     = module.rds.rds_identifier
-  tags               = var.tags
+  name_prefix            = "production"
+  log_retention_days     = var.log_retention_days
+  autoscaling_group_name = module.asg.autoscaling_group_name
+  rds_identifier         = module.rds.rds_identifier
+  tags                   = var.tags
 }
 
 module "iam_codedeploy" {
@@ -107,6 +131,8 @@ module "codedeploy" {
   codedeploy_service_role_arn    = module.iam_codedeploy.codedeploy_service_role_arn
   target_ec2_name_tag            = var.ec2_instance_name
   target_ec2_env_tag             = lookup(var.tags, "Environment", "production")
+  autoscaling_group_names        = [module.asg.autoscaling_group_name]
+  target_group_name              = module.alb.target_group_name
   rollback_alarm_names           = [module.cloudwatch.ec2_status_check_alarm_name]
   tags                           = var.tags
 }

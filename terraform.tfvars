@@ -36,8 +36,8 @@ ec2_instance_profile_name  = "production-ec2-instance-profile"
 deployment_bucket_name     = "production-springboot-deployments"
 deployment_artifact_prefix = "*"
 
-# Phase 5: Private EC2 Instance
-ec2_instance_name    = "production-app-server-1"
+# Phase 5: ASG EC2 Instance Configuration
+ec2_instance_name    = "production-app-server"
 ec2_instance_type    = "t3.micro"
 ec2_root_volume_type = "gp3"
 ec2_root_volume_size = 20
@@ -64,3 +64,14 @@ codedeploy_frontend_app_name              = "production-frontend"
 codedeploy_backend_deployment_group_name  = "production-backend-deployment-group"
 codedeploy_frontend_deployment_group_name = "production-frontend-deployment-group"
 log_retention_days                        = 30
+
+# ALB & Auto Scaling Group
+alb_name                      = "production-alb"
+alb_target_group_name         = "production-app-tg"
+asg_min_size                  = 2
+asg_desired_capacity          = 2
+asg_max_size                  = 4
+asg_health_check_type         = "EC2"
+asg_health_check_grace_period = 300
+asg_instance_warmup           = 180
+asg_target_cpu                = 60

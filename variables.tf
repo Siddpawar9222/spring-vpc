@@ -202,9 +202,9 @@ variable "deployment_artifact_prefix" {
 # Phase 5: Private EC2 Instance Variables
 # -----------------------------------------------------------------------------
 variable "ec2_instance_name" {
-  description = "Name tag for the private EC2 application server."
+  description = "Name tag applied to EC2 instances launched by the Auto Scaling Group."
   type        = string
-  default     = "production-app-server-1"
+  default     = "production-app-server"
 }
 
 variable "ec2_instance_type" {
@@ -370,4 +370,61 @@ variable "cloudwatch_log_group_names" {
     "/production/nginx/error",
     "/production/codedeploy/agent"
   ]
+}
+
+# -----------------------------------------------------------------------------
+# ALB & Auto Scaling Group Variables
+# -----------------------------------------------------------------------------
+variable "alb_name" {
+  description = "Name of the internet-facing Application Load Balancer."
+  type        = string
+  default     = "production-alb"
+}
+
+variable "alb_target_group_name" {
+  description = "Name of the ALB target group for the application."
+  type        = string
+  default     = "production-app-tg"
+}
+
+variable "asg_min_size" {
+  description = "Minimum number of instances in the Auto Scaling Group."
+  type        = number
+  default     = 2
+}
+
+variable "asg_desired_capacity" {
+  description = "Desired number of instances in the Auto Scaling Group."
+  type        = number
+  default     = 2
+}
+
+variable "asg_max_size" {
+  description = "Maximum number of instances in the Auto Scaling Group."
+  type        = number
+  default     = 4
+}
+
+variable "asg_health_check_type" {
+  description = "ASG health check type (EC2 during initial bootstrap before first deploy; ELB once app is deployed)."
+  type        = string
+  default     = "EC2"
+}
+
+variable "asg_health_check_grace_period" {
+  description = "Seconds to wait after instance launch before ELB health checks apply."
+  type        = number
+  default     = 300
+}
+
+variable "asg_instance_warmup" {
+  description = "Estimated instance warmup time in seconds for scaling and instance refresh."
+  type        = number
+  default     = 180
+}
+
+variable "asg_target_cpu" {
+  description = "Target average CPU utilization percentage for ASG target tracking scaling."
+  type        = number
+  default     = 60
 }

@@ -80,34 +80,6 @@ output "ec2_instance_profile_name" {
 }
 
 # -----------------------------------------------------------------------------
-# Private EC2 Instance Outputs
-# -----------------------------------------------------------------------------
-output "ec2_instance_id" {
-  description = "ID of the private EC2 application server."
-  value       = module.ec2.ec2_instance_id
-}
-
-output "ec2_private_ip" {
-  description = "Private IPv4 address of the EC2 application server."
-  value       = module.ec2.ec2_private_ip
-}
-
-output "ec2_availability_zone" {
-  description = "Availability Zone where the EC2 application server is running."
-  value       = module.ec2.ec2_availability_zone
-}
-
-output "ec2_instance_type" {
-  description = "Instance type of the EC2 application server."
-  value       = module.ec2.ec2_instance_type
-}
-
-output "ec2_private_dns" {
-  description = "Private DNS name of the EC2 application server."
-  value       = module.ec2.ec2_private_dns
-}
-
-# -----------------------------------------------------------------------------
 # S3 Artifact Bucket Outputs
 # -----------------------------------------------------------------------------
 output "deployment_bucket_name" {
@@ -194,4 +166,37 @@ output "codedeploy_frontend_deployment_group_name" {
 output "sns_alerts_topic_arn" {
   description = "ARN of the SNS topic for CloudWatch alarms."
   value       = module.cloudwatch.sns_alerts_topic_arn
+}
+
+# -----------------------------------------------------------------------------
+# ALB & Auto Scaling Group Outputs
+# -----------------------------------------------------------------------------
+output "alb_dns_name" {
+  description = "Public DNS name of the Application Load Balancer."
+  value       = module.alb.alb_dns_name
+}
+
+output "alb_arn" {
+  description = "ARN of the Application Load Balancer."
+  value       = module.alb.alb_arn
+}
+
+output "alb_target_group_arn" {
+  description = "ARN of the ALB target group."
+  value       = module.alb.target_group_arn
+}
+
+output "launch_template_id" {
+  description = "ID of the EC2 Launch Template."
+  value       = module.asg.launch_template_id
+}
+
+output "autoscaling_group_name" {
+  description = "Name of the Auto Scaling Group."
+  value       = module.asg.autoscaling_group_name
+}
+
+output "cpu_scaling_policy_arn" {
+  description = "ARN of the CPU target tracking scaling policy."
+  value       = module.asg.cpu_scaling_policy_arn
 }

@@ -40,6 +40,17 @@ chmod 750 /opt/production-app /opt/production-app/backup /var/log/production-app
 chown -R www-data:www-data /var/www/production-app /var/www/production-app-backup
 chmod -R 755 /var/www/production-app /var/www/production-app-backup
 
+if [[ -n "${RDS_SECRET_ARN:-}" && -n "${RDS_ENDPOINT:-}" ]]; then
+  log "Writing non-secret RDS pointer configuration to /opt/production-app/rds.conf..."
+  umask 077
+  cat <<EOF > /opt/production-app/rds.conf
+RDS_SECRET_ARN="${RDS_SECRET_ARN}"
+RDS_ENDPOINT="${RDS_ENDPOINT}"
+RDS_DB_NAME="${RDS_DB_NAME:-productiondb}"
+EOF
+  chmod 600 /opt/production-app/rds.conf
+fi
+
 log "Writing Nginx site configuration at /etc/nginx/sites-available/production-app..."
 cat <<'EOF' > /etc/nginx/sites-available/production-app
 server {
@@ -48,6 +59,16 @@ server {
 
     root /var/www/production-app;
     index index.html;
+
+    # ALB readiness health check proxied to Spring Boot Actuator
+    location = /health/ready {
+        proxy_pass http://127.0.0.1:8080/actuator/health/readiness;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
 
     # React Single Page Application (SPA) routing
     location / {

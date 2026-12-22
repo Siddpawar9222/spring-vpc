@@ -9,8 +9,8 @@ variable "log_retention_days" {
   default     = 30
 }
 
-variable "ec2_instance_id" {
-  description = "EC2 instance ID monitored by CloudWatch alarms."
+variable "autoscaling_group_name" {
+  description = "Auto Scaling Group name monitored by CloudWatch alarms."
   type        = string
 }
 

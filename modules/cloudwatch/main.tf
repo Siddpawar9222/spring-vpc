@@ -73,7 +73,7 @@ resource "aws_cloudwatch_metric_alarm" "ec2_status_check" {
   treat_missing_data  = "breaching"
 
   dimensions = {
-    InstanceId = var.ec2_instance_id
+    AutoScalingGroupName = var.autoscaling_group_name
   }
 
   alarm_actions = [aws_sns_topic.alerts.arn]
@@ -94,7 +94,7 @@ resource "aws_cloudwatch_metric_alarm" "ec2_cpu_high" {
   threshold           = 80
 
   dimensions = {
-    InstanceId = var.ec2_instance_id
+    AutoScalingGroupName = var.autoscaling_group_name
   }
 
   alarm_actions = [aws_sns_topic.alerts.arn]

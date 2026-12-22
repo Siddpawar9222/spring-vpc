@@ -29,7 +29,18 @@ variable "target_ec2_name_tag" {
 }
 
 variable "target_ec2_env_tag" {
-  description = "Environment tag value of the target EC2 instance(s)."
+  description = "Environment tag value of the target EC2 instance(s) when not using ASG."
+  type        = string
+}
+
+variable "autoscaling_group_names" {
+  description = "List of Auto Scaling Group names targeted by CodeDeploy."
+  type        = list(string)
+  default     = []
+}
+
+variable "target_group_name" {
+  description = "ALB target group name used by CodeDeploy for traffic control during deployments."
   type        = string
 }
 
